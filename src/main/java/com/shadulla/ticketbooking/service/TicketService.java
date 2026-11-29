@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator; // NEW
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -102,11 +103,24 @@ public class TicketService {
         return shows.findAll();
     }
 
+    // NEW: shows that have not happened yet, nearest first, optional name search
+    public List<Show> upcomingShows(String name) {
+        LocalDateTime now = LocalDateTime.now();
+        String search = (name == null) ? "" : name.trim().toLowerCase();
+
+        return shows.findAll().stream()
+                .filter(show -> show.getShowTime() != null && show.getShowTime().isAfter(now))
+                .filter(show -> search.isEmpty()
+                        || (show.getName() != null && show.getName().toLowerCase().contains(search)))
+                .sorted(Comparator.comparing(Show::getShowTime))
+                .toList();
+    }
+
     public List<Seat> seatsOf(Long showId) {
         return seats.findByShowIdOrderById(showId);
     }
 
-    // NEW: seats that can be booked right now (not booked and not on hold)
+    // seats that can be booked right now (not booked and not on hold)
     public Map<String, Object> freeSeats(Long showId) {
         List<Seat> allSeats = seats.findByShowIdOrderById(showId);
         if (allSeats.isEmpty()) {
