@@ -34,12 +34,18 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.allShows());
     }
 
+    // NEW: shows that have not happened yet, nearest first (optional ?name=...)
+    @GetMapping("/shows/upcoming")
+    public ResponseEntity<List<Show>> upcomingShows(@RequestParam(required = false) String name) {
+        return ResponseEntity.ok(ticketService.upcomingShows(name));
+    }
+
     @GetMapping("/shows/{showId}/seats")
     public ResponseEntity<List<Seat>> seatsOf(@PathVariable Long showId) {
         return ResponseEntity.ok(ticketService.seatsOf(showId));
     }
 
-    // NEW: seats that can be booked right now (not booked, not on hold)
+    // seats that can be booked right now (not booked, not on hold)
     @GetMapping("/shows/{showId}/free-seats")
     public ResponseEntity<Map<String, Object>> freeSeats(@PathVariable Long showId) {
         return ResponseEntity.ok(ticketService.freeSeats(showId));
@@ -104,4 +110,4 @@ public class TicketController {
         ticketService.cancelBooking(bookingId, userName);
         return ResponseEntity.ok("Booking canceled successfully and seat is now available.");
     }
-}   
+}
