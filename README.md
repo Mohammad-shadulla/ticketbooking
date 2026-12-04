@@ -56,7 +56,6 @@ Base URL: `http://localhost:8081/api/tickets`
 | GET | `/shows/upcoming?name=` | Shows that have not happened yet, nearest first (name search is optional) |
 | GET | `/shows/{showId}/seats` | List seats of a show |
 | GET | `/shows/{showId}/free-seats` | Seats that can be booked right now (not booked, not on hold) |
-| GET | `/shows/{showId}/free-seats` | Seats that can be booked right now (not booked, not on hold) |
 | GET | `/shows/{showId}/bookings` | List bookings of a show |
 | GET | `/shows/{showId}/availability` | Total, available and booked seats |
 | GET | `/users/{userName}/bookings` | All bookings of one user (newest first) |

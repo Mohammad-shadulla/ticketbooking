@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator; // NEW
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -103,7 +103,7 @@ public class TicketService {
         return shows.findAll();
     }
 
-    // NEW: shows that have not happened yet, nearest first, optional name search
+    // shows that have not happened yet, nearest first, optional name search
     public List<Show> upcomingShows(String name) {
         LocalDateTime now = LocalDateTime.now();
         String search = (name == null) ? "" : name.trim().toLowerCase();
@@ -114,6 +114,24 @@ public class TicketService {
                         || (show.getName() != null && show.getName().toLowerCase().contains(search)))
                 .sorted(Comparator.comparing(Show::getShowTime))
                 .toList();
+    }
+
+    // NEW: delete a show and all its seats, but only if it has no bookings
+    @Transactional
+    public String deleteShow(Long showId) {
+        Show show = shows.findById(showId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found"));
+
+        if (!bookings.findByShowId(showId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This show has bookings. Cancel them first, then delete the show.");
+        }
+
+        // seats first, then the show itself (both in one transaction)
+        seats.deleteAll(seats.findByShowIdOrderById(showId));
+        shows.delete(show);
+
+        return "Show '" + show.getName() + "' and its seats were deleted.";
     }
 
     public List<Seat> seatsOf(Long showId) {
