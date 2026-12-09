@@ -34,13 +34,19 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.allShows());
     }
 
+    // NEW: details of one show with seat counts
+    @GetMapping("/shows/{showId}")
+    public ResponseEntity<Map<String, Object>> showDetails(@PathVariable Long showId) {
+        return ResponseEntity.ok(ticketService.showDetails(showId));
+    }
+
     // shows that have not happened yet, nearest first (optional ?name=...)
     @GetMapping("/shows/upcoming")
     public ResponseEntity<List<Show>> upcomingShows(@RequestParam(required = false) String name) {
         return ResponseEntity.ok(ticketService.upcomingShows(name));
     }
 
-    // NEW: delete a show and its seats (only if it has no bookings)
+    // delete a show and its seats (only if it has no bookings)
     @DeleteMapping("/shows/{showId}")
     public ResponseEntity<String> deleteShow(@PathVariable Long showId) {
         return ResponseEntity.ok(ticketService.deleteShow(showId));

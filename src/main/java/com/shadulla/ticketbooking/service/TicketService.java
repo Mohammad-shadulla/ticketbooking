@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -103,6 +104,25 @@ public class TicketService {
         return shows.findAll();
     }
 
+    // NEW: details of one show with seat counts
+    public Map<String, Object> showDetails(Long showId) {
+        Show show = shows.findById(showId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found"));
+
+        long total = seats.countByShowId(showId);
+        long available = seats.countByShowIdAndStatus(showId, "AVAILABLE");
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("id", show.getId());
+        details.put("name", show.getName());
+        details.put("venue", show.getVenue());
+        details.put("showTime", show.getShowTime());
+        details.put("total", total);
+        details.put("available", available);
+        details.put("booked", total - available);
+        return details;
+    }
+
     // shows that have not happened yet, nearest first, optional name search
     public List<Show> upcomingShows(String name) {
         LocalDateTime now = LocalDateTime.now();
@@ -116,7 +136,7 @@ public class TicketService {
                 .toList();
     }
 
-    // NEW: delete a show and all its seats, but only if it has no bookings
+    // delete a show and all its seats, but only if it has no bookings
     @Transactional
     public String deleteShow(Long showId) {
         Show show = shows.findById(showId)

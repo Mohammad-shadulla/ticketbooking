@@ -53,6 +53,8 @@ GET	/shows/{showId}/seats	List all seats of a show
 GET	/shows/{showId}/free-seats	Seats that can be booked right now (not booked, not on hold)
 GET	/shows/{showId}/bookings	List bookings of a show
 GET	/shows/{showId}/availability	Total, available and booked seats
+| GET | `/shows/{showId}` | Details of one show with seat counts |
+| DELETE | `/shows/{showId}` | Delete a show and its seats (only if it has no bookings) |
 GET	/users/{userName}/bookings	All bookings of one user (newest first)
 POST	/hold?showId=&seatNumber=&userName=	Hold a seat for 2 minutes
 GET	/hold-status?showId=&seatNumber=	Who holds the seat and seconds left
