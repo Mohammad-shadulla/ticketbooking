@@ -34,7 +34,7 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.allShows());
     }
 
-    // NEW: details of one show with seat counts
+    // details of one show with seat counts
     @GetMapping("/shows/{showId}")
     public ResponseEntity<Map<String, Object>> showDetails(@PathVariable Long showId) {
         return ResponseEntity.ok(ticketService.showDetails(showId));
@@ -72,6 +72,12 @@ public class TicketController {
     @GetMapping("/users/{userName}/bookings")
     public ResponseEntity<List<Booking>> bookingsOfUser(@PathVariable String userName) {
         return ResponseEntity.ok(ticketService.bookingsOfUser(userName));
+    }
+
+    // NEW: details of one booking, with the name, venue and time of its show
+    @GetMapping("/bookings/{bookingId}")
+    public ResponseEntity<Map<String, Object>> bookingDetails(@PathVariable Long bookingId) {
+        return ResponseEntity.ok(ticketService.bookingDetails(bookingId));
     }
 
     @GetMapping("/shows/{showId}/availability")

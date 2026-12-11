@@ -104,7 +104,7 @@ public class TicketService {
         return shows.findAll();
     }
 
-    // NEW: details of one show with seat counts
+    // details of one show with seat counts
     public Map<String, Object> showDetails(Long showId) {
         Show show = shows.findById(showId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found"));
@@ -202,6 +202,25 @@ public class TicketService {
     public List<Booking> bookingsOfUser(String userName) {
         requireUser(userName);
         return bookings.findByUserNameOrderByBookedAtDesc(userName);
+    }
+
+    // NEW: details of one booking, with the name, venue and time of its show
+    public Map<String, Object> bookingDetails(Long bookingId) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+
+        Show show = shows.findById(booking.getShowId()).orElse(null);
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("bookingId", booking.getId());
+        details.put("userName", booking.getUserName());
+        details.put("seatNumber", booking.getSeatNumber());
+        details.put("bookedAt", booking.getBookedAt());
+        details.put("showId", booking.getShowId());
+        details.put("showName", show == null ? null : show.getName());
+        details.put("venue", show == null ? null : show.getVenue());
+        details.put("showTime", show == null ? null : show.getShowTime());
+        return details;
     }
 
     // ---------- 1. hold a seat (Redis, 2 minutes) ----------
