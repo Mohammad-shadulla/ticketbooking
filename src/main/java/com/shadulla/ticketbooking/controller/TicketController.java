@@ -74,10 +74,16 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.bookingsOfUser(userName));
     }
 
-    // NEW: details of one booking, with the name, venue and time of its show
+    // details of one booking, with the name, venue and time of its show
     @GetMapping("/bookings/{bookingId}")
     public ResponseEntity<Map<String, Object>> bookingDetails(@PathVariable Long bookingId) {
         return ResponseEntity.ok(ticketService.bookingDetails(bookingId));
+    }
+
+    // NEW: a quick summary of the whole system
+    @GetMapping("/stats")
+    public ResponseEntity<Map<String, Object>> stats() {
+        return ResponseEntity.ok(ticketService.stats());
     }
 
     @GetMapping("/shows/{showId}/availability")

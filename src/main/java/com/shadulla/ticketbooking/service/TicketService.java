@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors; // NEW
 
 @Service
 public class TicketService {
@@ -204,7 +205,7 @@ public class TicketService {
         return bookings.findByUserNameOrderByBookedAtDesc(userName);
     }
 
-    // NEW: details of one booking, with the name, venue and time of its show
+    // details of one booking, with the name, venue and time of its show
     public Map<String, Object> bookingDetails(Long bookingId) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
@@ -221,6 +222,45 @@ public class TicketService {
         details.put("venue", show == null ? null : show.getVenue());
         details.put("showTime", show == null ? null : show.getShowTime());
         return details;
+    }
+
+    // NEW: a quick summary of the whole system
+    public Map<String, Object> stats() {
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Show> allShows = shows.findAll();
+        long upcoming = allShows.stream()
+                .filter(show -> show.getShowTime() != null && show.getShowTime().isAfter(now))
+                .count();
+
+        List<Booking> allBookings = bookings.findAll();
+
+        // count bookings per show, then pick the show with the most
+        Map<Long, Long> bookingsPerShow = allBookings.stream()
+                .collect(Collectors.groupingBy(Booking::getShowId, Collectors.counting()));
+
+        Map.Entry<Long, Long> top = bookingsPerShow.entrySet().stream()
+                .max(Map.Entry.comparingByValue())
+                .orElse(null);
+
+        Map<String, Object> mostBooked = null;
+        if (top != null) {
+            String showName = shows.findById(top.getKey())
+                    .map(Show::getName)
+                    .orElse("(deleted show)");
+
+            mostBooked = new LinkedHashMap<>();
+            mostBooked.put("showId", top.getKey());
+            mostBooked.put("name", showName);
+            mostBooked.put("bookings", top.getValue());
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("totalShows", allShows.size());
+        result.put("upcomingShows", upcoming);
+        result.put("totalBookings", allBookings.size());
+        result.put("mostBookedShow", mostBooked);
+        return result;
     }
 
     // ---------- 1. hold a seat (Redis, 2 minutes) ----------

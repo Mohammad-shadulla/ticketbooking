@@ -57,6 +57,7 @@ GET	/shows/{showId}/availability	Total, available and booked seats
 | DELETE | `/shows/{showId}` | Delete a show and its seats (only if it has no bookings) |
 GET	/users/{userName}/bookings	All bookings of one user (newest first)
 | GET | `/bookings/{bookingId}` | Details of one booking with the show name, venue and time |
+| GET | `/stats` | Summary: total shows, upcoming shows, total bookings, most booked show |
 POST	/hold?showId=&seatNumber=&userName=	Hold a seat for 2 minutes
 GET	/hold-status?showId=&seatNumber=	Who holds the seat and seconds left
 DELETE	/hold?showId=&seatNumber=&userName=	Release your hold
