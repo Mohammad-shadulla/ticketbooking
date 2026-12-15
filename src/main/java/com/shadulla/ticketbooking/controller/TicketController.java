@@ -40,6 +40,15 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.showDetails(showId));
     }
 
+    // NEW: change the name, venue and/or time of a show (send only what you want to change)
+    @PatchMapping("/shows/{showId}")
+    public ResponseEntity<Show> updateShow(@PathVariable Long showId,
+                                           @RequestParam(required = false) String name,
+                                           @RequestParam(required = false) String venue,
+                                           @RequestParam(required = false) LocalDateTime showTime) {
+        return ResponseEntity.ok(ticketService.updateShow(showId, name, venue, showTime));
+    }
+
     // shows that have not happened yet, nearest first (optional ?name=...)
     @GetMapping("/shows/upcoming")
     public ResponseEntity<List<Show>> upcomingShows(@RequestParam(required = false) String name) {
@@ -80,7 +89,7 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.bookingDetails(bookingId));
     }
 
-    // NEW: a quick summary of the whole system
+    // a quick summary of the whole system
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> stats() {
         return ResponseEntity.ok(ticketService.stats());
