@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors; // NEW
+import java.util.stream.Collectors;
 
 @Service
 public class TicketService {
@@ -103,6 +103,41 @@ public class TicketService {
 
     public List<Show> allShows() {
         return shows.findAll();
+    }
+
+    // NEW: change the name, venue and/or time of a show (send only what you want to change)
+    @Transactional
+    public Show updateShow(Long showId, String name, String venue, LocalDateTime showTime) {
+        Show show = shows.findById(showId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found"));
+
+        if (name == null && venue == null && showTime == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Send at least one of: name, venue, showTime");
+        }
+
+        if (name != null) {
+            if (name.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name cannot be blank");
+            }
+            show.setName(name.trim());
+        }
+
+        if (venue != null) {
+            if (venue.isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Venue cannot be blank");
+            }
+            show.setVenue(venue.trim());
+        }
+
+        if (showTime != null) {
+            if (!showTime.isAfter(LocalDateTime.now())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Show time must be in the future");
+            }
+            show.setShowTime(showTime);
+        }
+
+        return shows.save(show);
     }
 
     // details of one show with seat counts
@@ -224,7 +259,7 @@ public class TicketService {
         return details;
     }
 
-    // NEW: a quick summary of the whole system
+    // a quick summary of the whole system
     public Map<String, Object> stats() {
         LocalDateTime now = LocalDateTime.now();
 
