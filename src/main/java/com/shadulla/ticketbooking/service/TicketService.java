@@ -67,6 +67,38 @@ public class TicketService {
         }
     }
 
+    // NEW: seat numbers that can be booked right now (not booked and not on hold)
+    private List<String> freeSeatNumbers(Long showId) {
+        List<Seat> allSeats = seats.findByShowIdOrderById(showId);
+        if (allSeats.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found");
+        }
+
+        // step 1: keep only seats that are not booked
+        List<Seat> notBooked = allSeats.stream()
+                .filter(seat -> "AVAILABLE".equals(seat.getStatus()))
+                .toList();
+
+        List<String> freeNumbers = new ArrayList<>();
+
+        if (!notBooked.isEmpty()) {
+            // step 2: ask Redis about all hold keys in one single call
+            List<String> keys = notBooked.stream()
+                    .map(seat -> holdKey(showId, seat.getSeatNumber()))
+                    .toList();
+            List<String> holders = redisTemplate.opsForValue().multiGet(keys);
+
+            // step 3: a seat is free when nobody holds it
+            for (int i = 0; i < notBooked.size(); i++) {
+                boolean heldBySomeone = holders != null && holders.get(i) != null;
+                if (!heldBySomeone) {
+                    freeNumbers.add(notBooked.get(i).getSeatNumber());
+                }
+            }
+        }
+        return freeNumbers;
+    }
+
     // ---------- shows ----------
 
     @Transactional
@@ -105,7 +137,7 @@ public class TicketService {
         return shows.findAll();
     }
 
-    // NEW: change the name, venue and/or time of a show (send only what you want to change)
+    // change the name, venue and/or time of a show (send only what you want to change)
     @Transactional
     public Show updateShow(Long showId, String name, String venue, LocalDateTime showTime) {
         Show show = shows.findById(showId)
@@ -196,38 +228,12 @@ public class TicketService {
 
     // seats that can be booked right now (not booked and not on hold)
     public Map<String, Object> freeSeats(Long showId) {
-        List<Seat> allSeats = seats.findByShowIdOrderById(showId);
-        if (allSeats.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found");
-        }
-
-        // step 1: keep only seats that are not booked
-        List<Seat> notBooked = allSeats.stream()
-                .filter(seat -> "AVAILABLE".equals(seat.getStatus()))
-                .toList();
-
-        List<String> freeSeatNumbers = new ArrayList<>();
-
-        if (!notBooked.isEmpty()) {
-            // step 2: ask Redis about all hold keys in one single call
-            List<String> keys = notBooked.stream()
-                    .map(seat -> holdKey(showId, seat.getSeatNumber()))
-                    .toList();
-            List<String> holders = redisTemplate.opsForValue().multiGet(keys);
-
-            // step 3: a seat is free when nobody holds it
-            for (int i = 0; i < notBooked.size(); i++) {
-                boolean heldBySomeone = holders != null && holders.get(i) != null;
-                if (!heldBySomeone) {
-                    freeSeatNumbers.add(notBooked.get(i).getSeatNumber());
-                }
-            }
-        }
+        List<String> freeNumbers = freeSeatNumbers(showId);
 
         return Map.of(
                 "showId", showId,
-                "count", freeSeatNumbers.size(),
-                "freeSeats", freeSeatNumbers);
+                "count", freeNumbers.size(),
+                "freeSeats", freeNumbers);
     }
 
     public List<Booking> bookingsOf(Long showId) {
@@ -325,6 +331,40 @@ public class TicketService {
         }
 
         return "Seat " + seatNumber + " successfully held for 2 minutes. Please proceed to payment confirmation.";
+    }
+
+    // NEW: find the first free seat and hold it for this user (2 minutes)
+    public Map<String, Object> holdAnySeat(Long showId, String userName) {
+        requireUser(userName);
+
+        // try the free seats one by one, in case someone else grabs a seat at the same moment
+        for (String seatNumber : freeSeatNumbers(showId)) {
+            String holdKey = holdKey(showId, seatNumber);
+
+            Boolean held = redisTemplate.opsForValue().setIfAbsent(holdKey, userName, HOLD_TTL);
+            if (!Boolean.TRUE.equals(held)) {
+                continue; // someone else just took this seat, try the next one
+            }
+
+            // double check that the seat was not booked in the meantime
+            boolean stillAvailable = seats.findByShowIdAndSeatNumber(showId, seatNumber)
+                    .map(seat -> "AVAILABLE".equals(seat.getStatus()))
+                    .orElse(false);
+            if (!stillAvailable) {
+                redisTemplate.delete(holdKey);
+                continue;
+            }
+
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("showId", showId);
+            result.put("seatNumber", seatNumber);
+            result.put("heldBy", userName);
+            result.put("secondsLeft", HOLD_TTL.toSeconds());
+            result.put("message", "Seat " + seatNumber + " is held for you. Confirm it within 2 minutes.");
+            return result;
+        }
+
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "No free seats left in this show.");
     }
 
     // shows who holds a seat and how many seconds are left

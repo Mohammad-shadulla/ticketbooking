@@ -51,6 +51,7 @@ GET	/shows	List all shows
 GET	/shows/upcoming?name=	Shows that have not happened yet, nearest first (name search is optional)
 GET	/shows/{showId}/seats	List all seats of a show
 GET	/shows/{showId}/free-seats	Seats that can be booked right now (not booked, not on hold)
+| POST | `/shows/{showId}/hold-any?userName=` | Automatically hold the first free seat for 2 minutes |
 GET	/shows/{showId}/bookings	List bookings of a show
 GET	/shows/{showId}/availability	Total, available and booked seats
 | GET | `/shows/{showId}` | Details of one show with seat counts |

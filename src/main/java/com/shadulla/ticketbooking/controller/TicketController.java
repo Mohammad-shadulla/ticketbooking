@@ -40,7 +40,7 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.showDetails(showId));
     }
 
-    // NEW: change the name, venue and/or time of a show (send only what you want to change)
+    // change the name, venue and/or time of a show (send only what you want to change)
     @PatchMapping("/shows/{showId}")
     public ResponseEntity<Show> updateShow(@PathVariable Long showId,
                                            @RequestParam(required = false) String name,
@@ -70,6 +70,13 @@ public class TicketController {
     @GetMapping("/shows/{showId}/free-seats")
     public ResponseEntity<Map<String, Object>> freeSeats(@PathVariable Long showId) {
         return ResponseEntity.ok(ticketService.freeSeats(showId));
+    }
+
+    // NEW: hold the first free seat of a show for this user (2 minutes)
+    @PostMapping("/shows/{showId}/hold-any")
+    public ResponseEntity<Map<String, Object>> holdAnySeat(@PathVariable Long showId,
+                                                           @RequestParam String userName) {
+        return ResponseEntity.ok(ticketService.holdAnySeat(showId, userName));
     }
 
     @GetMapping("/shows/{showId}/bookings")
