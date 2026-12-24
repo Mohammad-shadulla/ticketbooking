@@ -67,7 +67,7 @@ public class TicketService {
         }
     }
 
-    // NEW: seat numbers that can be booked right now (not booked and not on hold)
+    // seat numbers that can be booked right now (not booked and not on hold)
     private List<String> freeSeatNumbers(Long showId) {
         List<Seat> allSeats = seats.findByShowIdOrderById(showId);
         if (allSeats.isEmpty()) {
@@ -236,6 +236,50 @@ public class TicketService {
                 "freeSeats", freeNumbers);
     }
 
+    // NEW: every seat of a show with its status: AVAILABLE, HELD or BOOKED
+    public Map<String, Object> seatMap(Long showId) {
+        List<Seat> allSeats = seats.findByShowIdOrderById(showId);
+        if (allSeats.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Show not found");
+        }
+
+        // ask Redis about all hold keys in one single call
+        List<String> keys = allSeats.stream()
+                .map(seat -> holdKey(showId, seat.getSeatNumber()))
+                .toList();
+        List<String> holders = redisTemplate.opsForValue().multiGet(keys);
+
+        Map<String, String> seatStatuses = new LinkedHashMap<>();
+        int available = 0;
+        int held = 0;
+        int booked = 0;
+
+        for (int i = 0; i < allSeats.size(); i++) {
+            Seat seat = allSeats.get(i);
+            String status;
+
+            if (!"AVAILABLE".equals(seat.getStatus())) {
+                status = "BOOKED";
+                booked++;
+            } else if (holders != null && holders.get(i) != null) {
+                status = "HELD";
+                held++;
+            } else {
+                status = "AVAILABLE";
+                available++;
+            }
+            seatStatuses.put(seat.getSeatNumber(), status);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("showId", showId);
+        result.put("available", available);
+        result.put("held", held);
+        result.put("booked", booked);
+        result.put("seats", seatStatuses);
+        return result;
+    }
+
     public List<Booking> bookingsOf(Long showId) {
         return bookings.findByShowId(showId);
     }
@@ -333,7 +377,7 @@ public class TicketService {
         return "Seat " + seatNumber + " successfully held for 2 minutes. Please proceed to payment confirmation.";
     }
 
-    // NEW: find the first free seat and hold it for this user (2 minutes)
+    // find the first free seat and hold it for this user (2 minutes)
     public Map<String, Object> holdAnySeat(Long showId, String userName) {
         requireUser(userName);
 
