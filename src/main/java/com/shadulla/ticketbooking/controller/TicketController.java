@@ -66,13 +66,19 @@ public class TicketController {
         return ResponseEntity.ok(ticketService.seatsOf(showId));
     }
 
+    // NEW: every seat of a show with its status: AVAILABLE, HELD or BOOKED
+    @GetMapping("/shows/{showId}/seat-map")
+    public ResponseEntity<Map<String, Object>> seatMap(@PathVariable Long showId) {
+        return ResponseEntity.ok(ticketService.seatMap(showId));
+    }
+
     // seats that can be booked right now (not booked, not on hold)
     @GetMapping("/shows/{showId}/free-seats")
     public ResponseEntity<Map<String, Object>> freeSeats(@PathVariable Long showId) {
         return ResponseEntity.ok(ticketService.freeSeats(showId));
     }
 
-    // NEW: hold the first free seat of a show for this user (2 minutes)
+    // hold the first free seat of a show for this user (2 minutes)
     @PostMapping("/shows/{showId}/hold-any")
     public ResponseEntity<Map<String, Object>> holdAnySeat(@PathVariable Long showId,
                                                            @RequestParam String userName) {

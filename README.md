@@ -50,6 +50,7 @@ POST	/shows?name=&venue=&showTime=&seatCount=	Create a show with seats S1...Sn
 GET	/shows	List all shows
 GET	/shows/upcoming?name=	Shows that have not happened yet, nearest first (name search is optional)
 GET	/shows/{showId}/seats	List all seats of a show
+| GET | `/shows/{showId}/seat-map` | Every seat with its status: AVAILABLE, HELD or BOOKED |
 GET	/shows/{showId}/free-seats	Seats that can be booked right now (not booked, not on hold)
 | POST | `/shows/{showId}/hold-any?userName=` | Automatically hold the first free seat for 2 minutes |
 GET	/shows/{showId}/bookings	List bookings of a show
